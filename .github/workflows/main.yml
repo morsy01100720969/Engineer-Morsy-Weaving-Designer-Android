@@ -41,6 +41,15 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Fix Java and Kotlin targets
+        working-directory: project
+        run: |
+          find . -name build.gradle -o -name build.gradle.kts
+          FILE=$(find app -maxdepth 1 -name build.gradle | head -n 1)
+          if [ -n "$FILE" ]; then
+            sed -i '/android {/a\    compileOptions {\n        sourceCompatibility JavaVersion.VERSION_17\n        targetCompatibility JavaVersion.VERSION_17\n    }\n    kotlinOptions {\n        jvmTarget = "17"\n    }' "$FILE"
+          fi
+
       - name: Build APK
         run: gradle --no-daemon assembleDebug
         working-directory: project

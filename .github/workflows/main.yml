@@ -41,21 +41,14 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Create JVM 17 configuration
+      - name: Create JVM configuration
         working-directory: project
         run: |
-          cat > force-jvm17.gradle <<'EOF'
+          cat > force-jvm.gradle <<'EOF'
           allprojects {
-              tasks.withType(JavaCompile).configureEach {
-                  sourceCompatibility = "17"
-                  targetCompatibility = "17"
-              }
-              tasks.configureEach {
-                  if (name.toLowerCase().contains("kotlin")) {
-                      try {
-                          kotlinOptions.jvmTarget = "17"
-                      } catch (Exception ignored) {
-                      }
+              afterEvaluate {
+                  tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+                      kotlinOptions.jvmTarget = "1.8"
                   }
               }
           }
@@ -63,7 +56,7 @@ jobs:
 
       - name: Build APK
         working-directory: project
-        run: gradle --no-daemon --init-script force-jvm17.gradle assembleDebug
+        run: gradle --no-daemon --init-script force-jvm.gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

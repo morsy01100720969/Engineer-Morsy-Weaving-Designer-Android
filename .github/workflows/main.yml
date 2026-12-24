@@ -1,0 +1,45 @@
+
+name: Build Engineer Morsy Weaving Designer
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get source
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Extract and Build
+        run: |
+          ZIP=$(find . -maxdepth 1 -iname '*WeavingDesigner*BuildKit*.zip' | head -n 1)
+          test -n "$ZIP"
+          mkdir extracted
+          unzip -q "$ZIP" -d extracted
+          GRADLEW=$(find extracted -type f -name gradlew | head -n 1)
+          test -n "$GRADLEW"
+          PROJECT_DIR=$(dirname "$GRADLEW")
+          cd "$PROJECT_DIR"
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          mkdir -p "$GITHUB_WORKSPACE/output"
+          find . -path '*/build/outputs/apk/debug/*.apk' -exec cp {} "$GITHUB_WORKSPACE/output/" \;
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Engineer-Morsy-Weaving-Designer-APK
+          path: output/*.apk

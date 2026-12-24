@@ -11,35 +11,48 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Get source
+      - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Setup Java
+      - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
 
-      - name: Extract and Build
+      - name: Extract BuildKit
         run: |
           ZIP=$(find . -maxdepth 1 -iname '*WeavingDesigner*BuildKit*.zip' | head -n 1)
-          test -n "$ZIP"
+          if [ -z "$ZIP" ]; then
+            echo "BuildKit ZIP not found"
+            exit 1
+          fi
           mkdir extracted
           unzip -q "$ZIP" -d extracted
+
+      - name: Locate Android project
+        run: |
           GRADLEW=$(find extracted -type f -name gradlew | head -n 1)
-          test -n "$GRADLEW"
-          PROJECT_DIR=$(dirname "$GRADLEW")
+          if [ -z "$GRADLEW" ]; then
+            echo "Gradle project not found in ZIP"
+            exit 1
+          fi
+          echo "PROJECT_DIR=$(dirname "$GRADLEW")" >> "$GITHUB_ENV"
+
+      - name: Build APK
+        run: |
           cd "$PROJECT_DIR"
           chmod +x gradlew
-          ./gradlew assembleDebug
-          mkdir -p "$GITHUB_WORKSPACE/output"
-          find . -path '*/build/outputs/apk/debug/*.apk' -exec cp {} "$GITHUB_WORKSPACE/output/" \;
+          ./gradlew --no-daemon assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Engineer-Morsy-Weaving-Designer-APK
-          path: output/*.apk
+          path: extracted/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error

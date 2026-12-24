@@ -14,45 +14,38 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Setup Java 17
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v4
-        with:
-          packages: 'platform-tools'
-
       - name: Extract BuildKit
         run: |
-          ZIP=$(find . -maxdepth 1 -iname '*WeavingDesigner*BuildKit*.zip' | head -n 1)
-          if [ -z "$ZIP" ]; then
-            echo "BuildKit ZIP not found"
-            exit 1
-          fi
-          mkdir extracted
-          unzip -q "$ZIP" -d extracted
+          ZIP=$(find . -maxdepth 1 -iname '*v0.3*BuildKit*.zip' | head -n 1)
+          test -n "$ZIP"
+          mkdir project
+          unzip -q "$ZIP" -d project
 
-      - name: Locate Android project
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
         run: |
-          GRADLEW=$(find extracted -type f -name gradlew | head -n 1)
-          if [ -z "$GRADLEW" ]; then
-            echo "Gradle project not found in ZIP"
-            exit 1
-          fi
-          echo "PROJECT_DIR=$(dirname "$GRADLEW")" >> "$GITHUB_ENV"
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
 
       - name: Build APK
-        run: |
-          cd "$PROJECT_DIR"
-          chmod +x gradlew
-          ./gradlew --no-daemon assembleDebug
+        run: gradle --no-daemon assembleDebug
+        working-directory: project
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Engineer-Morsy-Weaving-Designer-APK
-          path: extracted/**/build/outputs/apk/debug/*.apk
+          path: project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error

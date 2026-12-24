@@ -46,9 +46,9 @@ jobs:
         run: |
           cat > force-jvm.gradle <<'EOF'
           allprojects {
-              afterEvaluate {
-                  tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
-                      kotlinOptions.jvmTarget = "1.8"
+              tasks.configureEach {
+                  if (it.class.name.contains("KotlinCompile")) {
+                      it.kotlinOptions.jvmTarget = "1.8"
                   }
               }
           }

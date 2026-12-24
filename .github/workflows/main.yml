@@ -42,6 +42,7 @@ jobs:
           gradle-version: '8.9'
 
       - name: Create JVM 17 configuration
+        working-directory: project
         run: |
           cat > force-jvm17.gradle <<'EOF'
           allprojects {
@@ -61,8 +62,8 @@ jobs:
           EOF
 
       - name: Build APK
-        run: gradle --no-daemon --init-script force-jvm17.gradle assembleDebug
         working-directory: project
+        run: gradle --no-daemon --init-script force-jvm17.gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
